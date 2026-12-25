@@ -21,6 +21,18 @@ BEGIN
 
     IF EXISTS (
         SELECT 1
+        FROM inserted i
+        JOIN dbo.ProjectAssignments a ON a.AssignmentID = i.AssignmentID
+        JOIN dbo.ProjectTasks t ON t.TaskID = i.TaskID
+        WHERE a.ProjectID <> t.ProjectID
+    )
+    BEGIN
+        ROLLBACK TRANSACTION;
+        THROW 50005, N'Задача не належить проєкту призначення.', 1;
+    END
+
+    IF EXISTS (
+        SELECT 1
         FROM (
             SELECT DISTINCT a.EmployeeID, i.ReportDate
             FROM inserted i
@@ -53,6 +65,7 @@ BEGIN
         WHERE i.StartDate < p.StartDate
            OR i.EndDate > ISNULL(p.ActualEndDate, p.PlannedEndDate)
            OR i.StartDate < e.HireDate
+           OR i.EndDate > e.TerminationDate
     )
     BEGIN
         ROLLBACK TRANSACTION;

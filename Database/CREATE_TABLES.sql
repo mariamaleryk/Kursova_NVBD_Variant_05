@@ -86,9 +86,19 @@ CREATE TABLE dbo.ProjectAssignments (
     AllocationPercent tinyint NOT NULL
 );
 
+CREATE TABLE dbo.ProjectTasks (
+    TaskID int IDENTITY(1,1) NOT NULL CONSTRAINT PK_ProjectTasks PRIMARY KEY,
+    ProjectID int NOT NULL,
+    TaskNumber int NOT NULL,
+    TaskName nvarchar(200) NOT NULL,
+    PlannedHours decimal(8,2) NOT NULL,
+    ModifiedAt datetime2(0) NOT NULL
+);
+
 CREATE TABLE dbo.WorkReports (
     ReportID bigint IDENTITY(1,1) NOT NULL CONSTRAINT PK_WorkReports PRIMARY KEY,
     AssignmentID int NOT NULL,
+    TaskID int NOT NULL,
     ReportDate date NOT NULL,
     HoursWorked decimal(4,2) NOT NULL,
     TaskDescription nvarchar(200) NULL,

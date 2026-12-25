@@ -82,4 +82,10 @@ ALTER TABLE dbo.Invoices ADD CONSTRAINT DF_Invoices_Status DEFAULT (N'Issued') F
 ALTER TABLE dbo.Invoices ADD CONSTRAINT DF_Invoices_ModifiedAt DEFAULT (SYSDATETIME()) FOR ModifiedAt;
 ALTER TABLE dbo.Payments ADD CONSTRAINT DF_Payments_ModifiedAt DEFAULT (SYSDATETIME()) FOR ModifiedAt;
 ALTER TABLE dbo.Payroll ADD CONSTRAINT DF_Payroll_Bonus DEFAULT (0) FOR Bonus;
+
+ALTER TABLE dbo.ProjectTasks ADD CONSTRAINT FK_PT_Projects FOREIGN KEY (ProjectID) REFERENCES dbo.Projects(ProjectID);
+ALTER TABLE dbo.WorkReports ADD CONSTRAINT FK_WR_Tasks FOREIGN KEY (TaskID) REFERENCES dbo.ProjectTasks(TaskID);
+ALTER TABLE dbo.ProjectTasks ADD CONSTRAINT UQ_PT_ProjectNumber UNIQUE (ProjectID, TaskNumber);
+ALTER TABLE dbo.ProjectTasks ADD CONSTRAINT CK_PT_Hours CHECK (PlannedHours > 0);
+ALTER TABLE dbo.ProjectTasks ADD CONSTRAINT DF_PT_ModifiedAt DEFAULT (SYSDATETIME()) FOR ModifiedAt;
 GO

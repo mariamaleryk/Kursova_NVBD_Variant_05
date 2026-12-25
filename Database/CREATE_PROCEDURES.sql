@@ -7,6 +7,8 @@ SELECT w.ReportID,
     w.AssignmentID,
     a.ProjectID,
     a.EmployeeID,
+    w.TaskID,
+    t.TaskName,
     w.ReportDate,
     w.HoursWorked,
     w.TaskDescription,
@@ -17,6 +19,7 @@ SELECT w.ReportID,
     pos.BillingHourlyRate AS BillingRate
 FROM dbo.WorkReports w
 JOIN dbo.ProjectAssignments a ON a.AssignmentID = w.AssignmentID
+JOIN dbo.ProjectTasks t ON t.TaskID = w.TaskID
 JOIN dbo.EmployeePositionHistory ph
     ON ph.EmployeeID = a.EmployeeID
     AND w.ReportDate >= ph.DateFrom
@@ -63,6 +66,7 @@ GO
 
 CREATE OR ALTER PROCEDURE dbo.usp_AddWorkReport
     @AssignmentID int,
+    @TaskID int,
     @ReportDate date,
     @HoursWorked decimal(4,2),
     @TaskDescription nvarchar(200) = NULL,
@@ -72,8 +76,8 @@ AS
 BEGIN
     SET NOCOUNT ON;
     BEGIN TRY
-        INSERT dbo.WorkReports (AssignmentID, ReportDate, HoursWorked, TaskDescription, IsBillable)
-        VALUES (@AssignmentID, @ReportDate, @HoursWorked, @TaskDescription, @IsBillable);
+        INSERT dbo.WorkReports (AssignmentID, TaskID, ReportDate, HoursWorked, TaskDescription, IsBillable)
+        VALUES (@AssignmentID, @TaskID, @ReportDate, @HoursWorked, @TaskDescription, @IsBillable);
         SET @ReportID = SCOPE_IDENTITY();
     END TRY
     BEGIN CATCH
@@ -93,7 +97,6 @@ BEGIN
     DECLARE @PeriodStart date = DATEFROMPARTS(@Year, @Month, 1);
     DECLARE @PeriodEnd date = EOMONTH(@PeriodStart);
     DECLARE @Prefix varchar(12) = 'INV-' + FORMAT(@Year, '0000') + FORMAT(@Month, '00') + '-';
-
     INSERT dbo.Invoices (InvoiceNumber, ProjectID, InvoiceDate, PeriodStart, PeriodEnd, DueDate, Amount, Status)
     SELECT @Prefix + RIGHT('000000' + CAST(d.ProjectID AS varchar(10)), 6),
         d.ProjectID,
@@ -125,7 +128,6 @@ BEGIN
     SET NOCOUNT ON;
     DECLARE @PeriodStart date = DATEFROMPARTS(@Year, @Month, 1);
     DECLARE @PeriodEnd date = EOMONTH(@PeriodStart);
-
     INSERT dbo.Payroll (EmployeeID, PositionID, PayPeriod, HoursWorked, HourlyRate, Bonus, PaymentDate)
     SELECT h.EmployeeID,
         pos.PositionID,
@@ -143,10 +145,14 @@ BEGIN
         WHERE w.ReportDate >= @PeriodStart AND w.ReportDate <= @PeriodEnd
         GROUP BY a.EmployeeID
     ) h
-    JOIN dbo.EmployeePositionHistory ph
-        ON ph.EmployeeID = h.EmployeeID
-        AND @PeriodEnd >= ph.DateFrom
-        AND @PeriodEnd <= ISNULL(ph.DateTo, '9999-12-31')
+    CROSS APPLY (
+        SELECT TOP (1) x.PositionID
+        FROM dbo.EmployeePositionHistory x
+        WHERE x.EmployeeID = h.EmployeeID
+          AND x.DateFrom <= @PeriodEnd
+          AND ISNULL(x.DateTo, '9999-12-31') >= @PeriodStart
+        ORDER BY x.DateFrom DESC
+    ) ph
     JOIN dbo.Positions pos ON pos.PositionID = ph.PositionID
     WHERE NOT EXISTS (
         SELECT 1 FROM dbo.Payroll p
@@ -161,7 +167,6 @@ AS
 BEGIN
     SET NOCOUNT ON;
     SET @AsOfDate = ISNULL(@AsOfDate, CAST(GETDATE() AS date));
-
     UPDATE inv
     SET Status = CASE
             WHEN ISNULL(p.Paid, 0) >= inv.Amount THEN N'Paid'

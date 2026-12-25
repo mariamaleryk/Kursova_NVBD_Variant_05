@@ -1,0 +1,13 @@
+USE master;
+GO
+DBCC CHECKDB (ProjectExecutionDB) WITH NO_INFOMSGS, ALL_ERRORMSGS;
+GO
+
+BACKUP DATABASE ProjectExecutionDB
+TO DISK = N'D:\univer\7semester\db\MSSQL17.LOCALHOST\MSSQL\Backup\ProjectExecutionDB_noidx.bak'
+WITH INIT, CHECKSUM, COMPRESSION, STATS = 10;
+GO
+RESTORE VERIFYONLY
+FROM DISK = N'D:\univer\7semester\db\MSSQL17.LOCALHOST\MSSQL\Backup\ProjectExecutionDB_noidx.bak'
+WITH CHECKSUM;
+GO
